@@ -1,51 +1,64 @@
-# [Your site's title]
+# Campus Gravity
 
-## Start here (delete this section before you submit)
+An interactive website about 35,442 home sales around 11 US university campuses. It answers ten questions about prices, price changes, days on market and property tax across 18 college-town cities, and lets you explore one idea in depth: **how strongly does each campus pull on the price of the homes around it?**
 
-This repository is your starting point for the Home Sales case. It already holds the dataset, its description sheet, project instructions for your AI coding agent, and outlines of the README and agent log that the case asks for.
+**Live site:** https://4453alice.github.io/Website-Project---College-Town-Home-Sales/
 
-1. **Turn on GitHub Pages.** In this repository, open **Settings**, then **Pages**. Under "Build and deployment," set **Source** to **GitHub Actions**. GitHub may suggest workflows to add. Skip them: this repository already has one, `.github/workflows/pages.yml`.
-2. **Publish for the first time.** Open the **Actions** tab, choose **Publish site to GitHub Pages** in the sidebar, click **Run workflow**, then click **Run workflow** again to confirm. If the tab already shows a failed run from when you created the repository, that's expected: Pages wasn't turned on yet. When the new run shows a green check, your site is at `https://your-username.github.io/your-repo-name/`. It shows a placeholder page until you replace `index.html`.
+## What the site answers
 
-    From then on, every push to the main branch publishes the site within a few minutes. If the live site doesn't show a change, open the **Actions** tab. A red X means the publish failed, and the run's log says why.
-3. **Open the repository in your AI coding agent.** Its project instructions are in `AGENTS.md`. If your agent reads its instructions from a file with a different name, check its documentation and copy `AGENTS.md` to that name. Add to the instructions as you learn what your agent needs.
-4. **Read `docs/data_description_sheet.md`** before you ask the agent for any analysis.
-5. **Build in small steps,** as the setup guide describes. Add an entry to `AGENT_LOG.md` each time you work with the agent.
-6. **Fill in every section below** before you submit.
+The site has four tabs.
+
+- **Explore.** Filters for area (campus or city), year, bedrooms, price range, living area (slider and number inputs), basement and fireplace. Key numbers at the top follow the filters. Five cards: a map filter of every campus and city, the "gravity curve" of price per square foot by distance from campus, a campus premium ranking, a side-by-side comparison of any two areas, and a sortable results table. The filter settings are saved in the page address, so a copied link opens the same view.
+- **Questions.** Q1 to Q10, each with a written answer and a chart. Q1 to Q6 use the full dataset; Q7 to Q10 have their own settings and recompute as you change them.
+- **Insights.** P1 shows how impossible prices distort means and rankings. P2 compares working with a coding agent to working in a Jupyter notebook.
+- **Data & methods.** Every rule, how missing values are handled, and the citation.
+
+A few findings: Davis, CA has the highest median sale price ($889,000). Illinois had the largest median price increase from 2024 to 2025 (+7.6%) and the highest property tax burden (1.93% of sale price). Illinois is also the only campus where homes within a mile of campus cost *less* per square foot than homes 4 or more miles away, while Michigan has the strongest pull (+96%).
+
+## How it was built
+
+- **Coding agent:** Claude (Anthropic) in the Claude app, model Claude Opus 5.5. Each session is recorded in [`AGENT_LOG.md`](AGENT_LOG.md).
+- **Site:** plain HTML, CSS and JavaScript with hand-built SVG charts. [Leaflet](https://leafletjs.com/) 1.9.4 for the map, with Esri map tiles and imagery.
+- **Data preparation:** Python with pandas, NumPy and SciPy.
+- **Fonts:** Hanken Grotesk, DM Mono and Sawarabi Mincho from Google Fonts.
+- **Hosting:** GitHub Pages, published by `.github/workflows/pages.yml` on every push to `main`.
+
+## Files
 
 | Path | What it is |
 |---|---|
-| `index.html` | A placeholder page. Replace it with your site. |
-| `data/college_town_home_sales.csv` | The dataset, version 1.0: 35,442 rows. Your site reads this file. |
-| `data/college_town_home_sales.xlsx`, `.sqlite`, `.duckdb`, `.parquet` | The same data in Excel, SQLite, DuckDB and Parquet formats, with identical values |
+| `index.html` | The page |
+| `assets/app.js` | Data loading, rules, filters, page address, theme |
+| `assets/explore.js`, `assets/questions.js`, `assets/insights.js` | The Explore, Questions, Insights and Data & methods tabs |
+| `assets/charts.js` | Small SVG chart and sortable table library |
+| `assets/style.css` | Styles for the light and dark themes |
+| `assets/vendor/leaflet/` | Local copy of the Leaflet map library and its license |
+| `content/p2.md` | The text of Insight P2 |
+| `data/college_town_home_sales.*` | The original dataset in five formats, never edited |
+| `data/derived/sales.json` | The file the site loads, made by the script below |
+| `scripts/build_site_data.py` | Makes `data/derived/sales.json` from the CSV |
+| `scripts/check_answers.py` | Recomputes Q1 to Q10 with pandas as an independent check |
 | `docs/data_description_sheet.md` | What every column means, and five problems in the data |
-| `AGENTS.md` | Project instructions for your AI coding agent |
-| `AGENT_LOG.md` | Your agent log |
-| `scripts/` | Scripts that make smaller data files for the site |
-| `.github/workflows/pages.yml` | Publishes the site to GitHub Pages each time you push to main. It publishes your files as they are. If you switch to a framework that needs a build step, have your agent update it. |
+| `AGENTS.md`, `AGENT_LOG.md` | Instructions for the coding agent, and the log of my sessions |
 
-Don't edit any of the five dataset files. Your site needs only the CSV file. The other formats make it easier to check numbers a second way, for example with a pivot table in Excel or a SQL query on the SQLite file. In SQLite and DuckDB, the table is named `home_sales`.
+To rebuild the data file and check the answers, run from the repository root:
 
-## What this site is for
-
-_Replace this line with your site's question and audience, or a short description of the site._
-
-## Live site
-
-https://4453alice.github.io/Website-Project---College-Town-Home-Sales/
+```
+python scripts/build_site_data.py
+python scripts/check_answers.py
+```
 
 ## Data notes
 
-_Replace this line. Say which rows you left out and why, and how each figure on the site is defined. "Five things that will bite you" in the description sheet lists the problems to cover._
-
-## Tools we used
-
-_Replace this line with your AI coding agent or agents, and any libraries and other tools you used._
+- **Price rule.** Sales with a sale_price from $10,000 to $5,000,000, inclusive, count as valid: 35,371 of 35,442. This removes 40 sales under $10,000 (one at $0) and 31 over $5,000,000 (up to $81,510,000). Q2, Q3 and Q9 use all rows, as they ask.
+- **Days on market** is contract_date minus list_date, only for sales with both dates. A blank date is never treated as zero.
+- **Medians** are used unless a question asks for a mean, and ties are all reported.
+- **Price per square foot** only when living area is between 200 and 20,000 sq ft (127 rows list 0 sq ft).
+- **Property tax (Q6)** uses tax amounts above 0 and below 10% of the sale price, which removes obvious errors such as a $1,000,000,000 bill.
+- **Missing values** are left out only of the measure that needs them. A blank basement or fireplace means Unknown, not No.
+- **No deduplication by address.** listing_id is the key; condo units in one building share an address. home_type is not used because it is unreliable.
+- **Locations.** The dataset has no campus coordinates, so each campus landmark is recovered as the point whose distance to every sale best matches miles_to_campus. Cities sit at the median latitude and longitude of their sales.
 
 ## Citation
 
 College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.
-
-## Who did what
-
-_For teams: replace this line with each member's name and what they did. If you worked alone, delete this section._
