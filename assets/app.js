@@ -247,10 +247,15 @@
       ctx.drawImage(small, 0, 0, cv.width, cv.height);
       let seed = 7;
       const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+      const mask = new Uint8Array(cols * rows);   // 1 = cell still shows the photo
       for (let r = 0; r < rows; r++) {
         const keep = Math.min(1, Math.max(0, (r / rows) * 1.5 - 0.15));
-        for (let c = 0; c < cols; c++) if (rnd() > keep) ctx.clearRect(c * CELL, r * CELL, CELL, CELL);
+        for (let c = 0; c < cols; c++) {
+          if (rnd() > keep) ctx.clearRect(c * CELL, r * CELL, CELL, CELL);
+          else mask[r * cols + c] = 1;
+        }
       }
+      CG.bandMask = { cols, rows, cell: CELL, mask };   // used by the flicker in motion.js
     });
   }
 
@@ -329,13 +334,36 @@
     const bar = document.createElement("div");
     bar.className = "viewer-bar";
     bar.innerHTML = `<button type="button" class="back">&larr; ${backLabel}</button>
-      <div class="dots">${list.map((id, k) => `<button type="button" data-id="${id}" title="${esc(labelFor(id))}" aria-current="${id === current}">${labelFor(id, true)}</button>`).join("")}<span class="dot-title mono">${esc(labelFor(current))}</span></div>
-      <div class="arrows"><button type="button" class="prev" aria-label="Previous">&larr;</button><button type="button" class="next" aria-label="Next">&rarr;</button></div>`;
+      <div class="dots">${list.map((id, k) => `<button type="button" data-id="${id}" title="${esc(labelFor(id))}" aria-current="${id === current}">${labelFor(id, true)}</button>`).join("")}<span class="dot-title mono">${esc(labelFor(current))}</span></div>`;
     bar.querySelector(".back").addEventListener("click", onBack);
     bar.querySelectorAll(".dots button").forEach((b) => b.addEventListener("click", () => onOpen(b.dataset.id)));
-    bar.querySelector(".prev").addEventListener("click", () => onOpen(list[(i + list.length - 1) % list.length]));
-    bar.querySelector(".next").addEventListener("click", () => onOpen(list[(i + 1) % list.length]));
     return bar;
+  }
+
+  // The panel with a previous arrow on its left and a next arrow on its right.
+  // The arrows stay in the middle of the screen while the panel scrolls.
+  function viewerStage(panel, list, current, labelFor, onOpen) {
+    const i = list.indexOf(current);
+    const prevId = list[(i + list.length - 1) % list.length], nextId = list[(i + 1) % list.length];
+    const stage = document.createElement("div");
+    stage.className = "stage";
+    stage.innerHTML = `<div class="side"><button type="button" class="side-arrow prev" aria-label="Previous: ${esc(labelFor(prevId))}" title="${esc(labelFor(prevId))}">&larr;</button></div>
+      <div class="stage-main"></div>
+      <div class="side"><button type="button" class="side-arrow next" aria-label="Next: ${esc(labelFor(nextId))}" title="${esc(labelFor(nextId))}">&rarr;</button></div>`;
+    stage.querySelector(".stage-main").appendChild(panel);
+    stage.querySelector(".prev").addEventListener("click", () => onOpen(prevId));
+    stage.querySelector(".next").addEventListener("click", () => onOpen(nextId));
+    return stage;
+  }
+
+  // Rebuild a viewer without moving the page: hold its height while the new
+  // panel is drawn, then put the scroll position back where it was.
+  function keepPlace(viewer, build) {
+    const y = scrollY;
+    viewer.style.minHeight = viewer.offsetHeight + "px";
+    build();
+    window.scrollTo({ top: y, behavior: "instant" });
+    requestAnimationFrame(() => { viewer.style.minHeight = ""; });
   }
   function scrollToMain() {
     const top = $("main").getBoundingClientRect().top + scrollY - document.querySelector(".topbar").offsetHeight - 8;
@@ -350,7 +378,7 @@
     if (e.key === "Escape") viewer.querySelector(".back")?.click();
   });
 
-  CG.app = { S, $, fmt$, fmtK, fmtN, fmt1, fmtPct, fmtPctPlain, esc, listAnd, median, mean, groupBy, winners,
+  CG.app = { viewerStage, keepPlace, S, $, fmt$, fmtK, fmtN, fmt1, fmtPct, fmtPctPlain, esc, listAnd, median, mean, groupBy, winners,
     filtered, summarize, premium, areaInfo, inArea, campusName, campusShort, cityName, viewerBar, scrollToMain,
     writeUrl, showTab, get ROWS() { return ROWS; }, get VALID() { return VALID; }, get CAMPUSES() { return CAMPUSES; },
     get CITIES() { return CITIES; }, get YEARS() { return YEARS; }, PRICE_MIN, PRICE_MAX, SQFT_MIN, SQFT_MAX,

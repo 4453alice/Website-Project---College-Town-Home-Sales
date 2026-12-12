@@ -78,21 +78,27 @@
     table: "Every campus area or city under the current filters (everything except Area). Click a column header to sort; click it again to reverse. The selected area is highlighted.",
   };
 
+  // scroll = true when opened from a card; switching between panels keeps the page still
   function openExplore(id, scroll = true) {
     if (!card(id)) return renderExploreIndex();
     S.open = id;
     $("explore-index").hidden = true;
     const v = $("explore-viewer");
+    const wasOpen = !v.hidden;
     v.hidden = false;
-    v.innerHTML = "";
-    v.appendChild(A.viewerBar(ids, id, labelFor, (n) => openExplore(n), renderExploreIndex, "ALL CARDS"));
-    const i = ids.indexOf(id);
-    const panel = document.createElement("article");
-    panel.className = "panel";
-    panel.innerHTML = `<p class="mono kicker">(0${i + 1}) ${card(id).label}</p><h2>${card(id).title}</h2><p class="intro">${INTRO[id]}</p><div class="panel-body" id="ex-body"></div>`;
-    v.appendChild(panel);
-    if (id !== "map") destroyMap();
-    renderPanel();
+    const build = () => {
+      v.innerHTML = "";
+      const go = (n) => openExplore(n, false);
+      v.appendChild(A.viewerBar(ids, id, labelFor, go, renderExploreIndex, "ALL CARDS"));
+      const i = ids.indexOf(id);
+      const panel = document.createElement("article");
+      panel.className = "panel";
+      panel.innerHTML = `<p class="mono kicker">(0${i + 1}) ${card(id).label}</p><h2>${card(id).title}</h2><p class="intro">${INTRO[id]}</p><div class="panel-body" id="ex-body"></div>`;
+      v.appendChild(A.viewerStage(panel, ids, id, (x) => card(x).title, go));
+      if (id !== "map") destroyMap();
+      renderPanel();
+    };
+    if (wasOpen && !scroll) A.keepPlace(v, build); else build();
     A.writeUrl();
     if (scroll) A.scrollToMain();
   }

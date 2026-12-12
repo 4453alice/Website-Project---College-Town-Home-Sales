@@ -331,25 +331,32 @@
     A.writeUrl();
   }
 
+  // scroll = true when opened from a card; switching between questions keeps the page still
   function openQuestion(id, scroll = true) {
     const q = qById(id);
     if (!q) return renderQIndex();
     S.q = id;
     $("q-index").hidden = true;
     const v = $("q-viewer");
+    const wasOpen = !v.hidden;
     v.hidden = false;
-    v.innerHTML = "";
-    v.appendChild(A.viewerBar(qIds, id, (x, short) => short ? "Q" + (qIds.indexOf(x) + 1) : qById(x).title.toUpperCase(), (n) => openQuestion(n), renderQIndex, "ALL QUESTIONS"));
-    const n = qIds.indexOf(id) + 1;
-    const panel = document.createElement("article");
-    panel.className = "panel qpanel";
-    panel.id = "Q" + n;
-    panel.innerHTML = `<p class="mono kicker">Q${n}${q.interactive ? " · INTERACTIVE" : " · FULL DATASET"}</p><h2>Q${n}. ${q.title}</h2>
-      <p class="question">${esc(q.text)}</p>${q.controls ? `<div class="controls q-controls">${q.controls()}</div>` : ""}<div class="panel-body" id="q-body"></div>`;
-    v.appendChild(panel);
-    const rerender = () => { q.render($("q-body")); A.writeUrl(); };
-    if (q.bind) q.bind(rerender);
-    q.render($("q-body"));
+    const build = () => {
+      v.innerHTML = "";
+      const go = (n) => openQuestion(n, false);
+      const label = (x, short) => short ? "Q" + (qIds.indexOf(x) + 1) : qById(x).title.toUpperCase();
+      v.appendChild(A.viewerBar(qIds, id, label, go, renderQIndex, "ALL QUESTIONS"));
+      const n = qIds.indexOf(id) + 1;
+      const panel = document.createElement("article");
+      panel.className = "panel qpanel";
+      panel.id = "Q" + n;
+      panel.innerHTML = `<p class="mono kicker">Q${n}${q.interactive ? " \u00b7 INTERACTIVE" : " \u00b7 FULL DATASET"}</p><h2>Q${n}. ${q.title}</h2>
+        <p class="question">${esc(q.text)}</p>${q.controls ? `<div class="controls q-controls">${q.controls()}</div>` : ""}<div class="panel-body" id="q-body"></div>`;
+      v.appendChild(A.viewerStage(panel, qIds, id, (x) => "Q" + (qIds.indexOf(x) + 1) + ". " + qById(x).title, go));
+      const rerender = () => { q.render($("q-body")); A.writeUrl(); };
+      if (q.bind) q.bind(rerender);
+      q.render($("q-body"));
+    };
+    if (wasOpen && !scroll) A.keepPlace(v, build); else build();
     A.writeUrl();
     if (scroll) A.scrollToMain();
   }

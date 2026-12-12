@@ -104,9 +104,10 @@
     const lo = Math.min(tk[0], 0), hi = tk[tk.length - 1];
     const x0 = labelW + 12, x1 = W - valW;
     const x = (v) => x0 + ((v - lo) / (hi - lo || 1)) * (x1 - x0);
-    tk.forEach((v) => {
+    const every = tk.length > 1 && x(tk[1]) - x(tk[0]) < 56 ? 2 : 1;   // thin out crowded labels on a phone
+    tk.forEach((v, k) => {
       el("line", { x1: x(v), x2: x(v), y1: top, y2: H - bottom, class: v === 0 ? "c-base" : "c-grid" }, svg);
-      text(svg, o.axisFmt(v), { x: x(v), y: H - bottom + 16, "text-anchor": "middle", class: "c-tick" });
+      if (k % every === 0) text(svg, o.axisFmt(v), { x: x(v), y: H - bottom + 16, "text-anchor": "middle", class: "c-tick" });
     });
     text(svg, o.xTitle, { x: (x0 + x1) / 2, y: H - 8, "text-anchor": "middle", class: "c-axis" });
     if (o.yTitle) text(svg, o.yTitle, { x: labelW, y: top - 6, "text-anchor": "end", class: "c-axis" });
@@ -143,9 +144,10 @@
     text(svg, o.aName, { x: x0 + 16, y: 40, class: "c-tick" });
     el("circle", { cx: x0 + 110, cy: 36, r: 5, fill: "var(--accent)" }, svg);
     text(svg, o.bName, { x: x0 + 120, y: 40, class: "c-tick" });
-    tk.forEach((v) => {
+    const every = tk.length > 1 && x(tk[1]) - x(tk[0]) < 56 ? 2 : 1;
+    tk.forEach((v, k) => {
       el("line", { x1: x(v), x2: x(v), y1: top, y2: H - bottom, class: "c-grid" }, svg);
-      text(svg, o.axisFmt(v), { x: x(v), y: H - bottom + 16, "text-anchor": "middle", class: "c-tick" });
+      if (k % every === 0) text(svg, o.axisFmt(v), { x: x(v), y: H - bottom + 16, "text-anchor": "middle", class: "c-tick" });
     });
     text(svg, o.xTitle, { x: (x0 + x1) / 2, y: H - 8, "text-anchor": "middle", class: "c-axis" });
     items.forEach((d, i) => {
