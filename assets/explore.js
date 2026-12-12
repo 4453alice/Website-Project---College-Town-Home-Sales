@@ -71,7 +71,7 @@
 
   /* ---------------- panel ---------------- */
   const INTRO = {
-    map: "Choose a location to filter everything on this tab. With all areas showing, each circle is a campus landmark sized by its number of sales and each square is a city, placed at the median location of its sales. Choose one to zoom in: every dot is then one sale, and darker dots cost more per square foot. Rings mark 1, 2, 4 and 8 miles from the landmark.",
+    map: "Choose a location to filter everything on this tab. With all areas showing, each circle is a campus landmark sized by its number of sales; zoom in and each square is a city, placed at the median location of its sales. Choose one to zoom in: every dot is then one sale, shaded by its price per square foot (see the key). Rings mark 1, 2, 4 and 8 miles from the landmark.",
     curve: "Median price per square foot by straight-line distance from each campus landmark, for sales that pass the filters. The selected campus is in the accent color and Illinois in the reference color; the other campuses are gray. A distance band is plotted only when it has at least 15 sales. Click a gray line to select that campus.",
     premium: "Campus premium compares the median price per square foot within 1 mile of campus with homes 4 or more miles away, for sales that pass the filters. +50% means close-in homes cost half again as much per square foot. A campus needs at least 15 sales on each side to be ranked.",
     compare: "Choose any two campus areas or cities. Both columns use the same filters (everything except Area), so the numbers are directly comparable.",
@@ -142,26 +142,36 @@
       const all = A.filtered({ ignoreArea: true });
       const byCampus = A.groupBy(all, (r) => r.campus), byCity = A.groupBy(all, (r) => r.city);
       const maxN = Math.max(1, ...A.CAMPUSES.map((c, i) => (byCampus.get(i) || []).length));
+      // city squares appear once the map is zoomed in far enough to separate them
+      const cityLayer = L.layerGroup();
       A.CITIES.forEach((c) => {
         const n = (byCity.get(c.i) || []).length;
-        const m = L.marker([c.lat, c.lon], { icon: L.divIcon({ className: "city-pt", iconSize: [10, 10] }), keyboard: true, title: c.name })
+        cityLayer.addLayer(L.marker([c.lat, c.lon], { icon: L.divIcon({ className: "city-pt", iconSize: [10, 10] }), keyboard: true, title: c.name })
           .bindTooltip(`<b>${esc(c.name)}</b><br>${fmtN(n)} sales<br>click to filter`, { direction: "top", className: "map-tip" })
-          .on("click", () => A.setArea("t" + c.i));
-        layer.addLayer(m);
+          .on("click", () => A.setArea("t" + c.i)));
       });
+      layer.addLayer(cityLayer);
+      const toggleCities = () => { const el = map.getPane("markerPane"); if (el) el.classList.toggle("hide-cities", map.getZoom() < 6); };
+      map.off("zoomend", map._cgCities);
+      map._cgCities = toggleCities;
+      map.on("zoomend", toggleCities);
       A.CAMPUSES.forEach((c, i) => {
         const n = (byCampus.get(i) || []).length;
         const s = A.summarize(byCampus.get(i) || []);
-        const r = 7 + 16 * Math.sqrt(n / maxN);
-        const m = L.circleMarker([c.lat, c.lon], { radius: r, color: cssVar("--ink"), weight: 1.5, fillColor: cssVar("--accent"), fillOpacity: 0.75 })
-          .bindTooltip(`<b>${esc(c.name)}</b><br>${fmtN(n)} sales · median ${fmt$(s.medPrice)}<br>click to filter`, { direction: "top", className: "map-tip" })
-          .on("click", () => A.setArea("c" + i));
-        layer.addLayer(m);
-        layer.addLayer(L.marker([c.lat, c.lon], { interactive: false, icon: L.divIcon({ className: "campus-name", html: `<span>${esc(c.short)}</span>`, iconSize: [0, 0], iconAnchor: [-r - 4, 7] }) }));
+        const r = 5 + 9 * Math.sqrt(n / maxN);
+        layer.addLayer(L.circleMarker([c.lat, c.lon], { radius: r, color: cssVar("--ink"), weight: 1.5, fillColor: cssVar("--accent"), fillOpacity: 0.8 })
+          .bindTooltip(`<b>${esc(c.name)}</b><br>${fmtN(n)} sales \u00b7 median ${fmt$(s.medPrice)}<br>click to filter`, { direction: "top", className: "map-tip" })
+          .on("click", () => A.setArea("c" + i)));
       });
-      map.flyToBounds(L.latLngBounds(A.CAMPUSES.map((c) => [c.lat, c.lon])).pad(0.15), { duration: 0.8 });
-      side.innerHTML = `<p class="insight"><span class="tag">MAP FILTER</span>Choose a circle (campus area) or a square (city) to filter the whole Explore tab to that place.</p>`;
-      legend.innerHTML = `<span class="mono">KEY</span> circle size = number of sales that pass the filters`;
+      map.flyToBounds(L.latLngBounds(A.CAMPUSES.map((c) => [c.lat, c.lon])).pad(0.12), { duration: 0.8 });
+      toggleCities();
+      // the same choices as a list, which is easier on a crowded map and with a keyboard
+      const order = A.CAMPUSES.map((c, i) => i).sort((x, y) => A.campusShort(x).localeCompare(A.campusShort(y)));
+      side.innerHTML = `<p class="insight"><span class="tag">MAP FILTER</span>Choose a circle on the map, or a name below, to filter the whole Explore tab. Zoom in to see each city as a square.</p>
+        <ul class="place-list">${order.map((i) => `<li><button type="button" class="place" data-a="c${i}"><span class="mincho">${esc(A.campusShort(i))}</span><span class="mono">${fmtN((byCampus.get(i) || []).length)}</span></button>
+          <span class="place-cities">${A.CITIES.filter((c) => c.campus === i).map((c) => `<button type="button" class="place-city" data-a="t${c.i}">${esc(c.name.split(",")[0])}</button>`).join("")}</span></li>`).join("")}</ul>`;
+      side.querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", () => A.setArea(b.dataset.a)));
+      legend.innerHTML = `<span class="mono">KEY</span> circle size = number of sales that pass the filters; numbers in the list are the same counts`;
       return;
     }
 
