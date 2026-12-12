@@ -120,6 +120,12 @@
     for (const k of Object.keys(DEFAULTS)) if (S[k] !== DEFAULTS[k] && S[k] !== "") p.set(k, S[k]);
     const qs = p.toString();
     history.replaceState(null, "", location.pathname + (qs ? "?" + qs : ""));
+    // a real, specific title in the browser tab for every view
+    const names = { explore: "Explore", questions: "Questions", insights: "Insights", methods: "Data & methods" };
+    let view = names[S.tab] || "Explore";
+    if (S.tab === "questions" && S.q) view = S.q.toUpperCase() + " \u00b7 Questions";
+    if (S.tab === "explore" && S.open) view = S.open[0].toUpperCase() + S.open.slice(1) + " \u00b7 Explore";
+    document.title = `${view} | Campus Gravity, college-town home prices`;
   }
 
   // area: "all", "c<campus index>" or "t<city index>"

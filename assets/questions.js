@@ -120,7 +120,7 @@
 
   const QUESTIONS = [
     {
-      id: "q1", title: "The most expensive city",
+      id: "q1", chart: "BAR CHART", title: "The most expensive city",
       text: "Which city has the highest median sale price? Show the median sale price of every city.",
       teaser() { const r = q1(); return [mark(esc(r.win.map((w) => w.name).join(", "))), `median ${fmt$(r.win[0].med)}`]; },
       render(body) {
@@ -134,7 +134,7 @@
       },
     },
     {
-      id: "q2", title: "Mean versus median",
+      id: "q2", chart: "DUMBBELL CHART", title: "Mean versus median",
       text: "Using all rows (no price rule), which city's mean sale price is furthest above its median, as a percent of the median? Show the mean and median of every city, and explain what causes the largest gap.",
       teaser() { const r = q2(); return [mark(esc(r.win.map((w) => w.name).join(", "))), `mean ${fmtPctPlain(r.win[0].gap)} above the median`]; },
       render(body) {
@@ -151,7 +151,7 @@
       },
     },
     {
-      id: "q3", title: "Ranks with and without the price rule",
+      id: "q3", chart: "SLOPE CHART", title: "Ranks with and without the price rule",
       text: "Rank the cities by mean sale price twice: once using all rows, and once using only sales from $10,000 to $5,000,000, inclusive. Which cities change rank, and by how many positions? Rank 1 is the highest mean.",
       teaser() { const r = q3(); return [mark(`${r.moved.length} cities`), "change rank"]; },
       render(body) {
@@ -168,7 +168,7 @@
       },
     },
     {
-      id: "q4", title: "Price change, 2024 to 2025",
+      id: "q4", chart: "DIVERGING BAR CHART", title: "Price change, 2024 to 2025",
       text: "For each campus area, what was the percent change in median sale price from 2024 to 2025? Which campus area had the largest increase, and which campus areas had a decrease?",
       teaser() { const r = q4(); return [mark(`${esc(r.win.map((w) => w.short).join(", "))} ${fmtPct(r.win[0].chg)}`), "largest increase"]; },
       render(body) {
@@ -183,7 +183,7 @@
       },
     },
     {
-      id: "q5", title: "Days on market",
+      id: "q5", chart: "LOLLIPOP CHART", title: "Days on market",
       text: "For each campus area, what is the median days on market? Which campus area is the slowest (highest median), and which is the fastest (lowest median)?",
       teaser() { const r = q5(); return [mark(`${fmt1(r.fast[0].med)} to ${fmt1(r.slow[0].med)} days`), "fastest to slowest"]; },
       render(body) {
@@ -198,7 +198,7 @@
       },
     },
     {
-      id: "q6", title: "Property tax burden",
+      id: "q6", chart: "BAR CHART", title: "Property tax burden",
       text: "For each campus area, what is the total annual property tax as a percent of the total sale price? Which campus area has the highest tax burden, and which has the lowest?",
       teaser() { const r = q6(); return [mark(`${esc(r.high.map((d) => d.short).join(", "))} ${fmtPctPlain(r.high[0].rate, 2)}`), "highest tax burden"]; },
       render(body) {
@@ -213,7 +213,7 @@
       },
     },
     {
-      id: "q7", title: "Cheapest city for N bedrooms", interactive: true,
+      id: "q7", chart: "BAR CHART", title: "Cheapest city for N bedrooms", interactive: true,
       text: "For a selected number of bedrooms (exactly that number), which city has the lowest median sale price? Show every city's median sale price and number of sales for that bedroom count.",
       teaser() { const r = q7(S.q7); return [r.win.length ? mark(esc(r.win.map((w) => w.name).join(", "))) : "none", `lowest median for exactly ${S.q7} bedrooms`]; },
       controls: () => `<label class="field"><span class="mono">BEDROOMS (EXACTLY)</span><input type="number" id="q7-beds" min="0" max="40" step="1" value="${S.q7}"></label>`,
@@ -233,7 +233,7 @@
       },
     },
     {
-      id: "q8", title: "Fastest city in a price range", interactive: true,
+      id: "q8", chart: "BAR CHART", title: "Fastest city in a price range", interactive: true,
       text: "For a selected price range, which city has the shortest median days on market? Show every city's median days on market and the number of sales used.",
       teaser() { const r = q8(S.q8min, S.q8max); return [r.win.length ? mark(esc(r.win.map((w) => w.name).join(", "))) : "none", `fastest, ${fmtK(S.q8min)} to ${fmtK(S.q8max)}`]; },
       controls: () => `<label class="field"><span class="mono">MINIMUM PRICE ($)</span><input type="number" id="q8-min" min="0" step="1000" value="${S.q8min}"></label>
@@ -258,7 +258,7 @@
       },
     },
     {
-      id: "q9", title: "Sales by month", interactive: true,
+      id: "q9", chart: "COLUMN CHART", title: "Sales by month", interactive: true,
       text: "For a selected city and year, how many sales were recorded in each month, January to December? Use all rows with a sale date. Identify the month with the most sales.",
       teaser() { const ci = cityIdx(S.q9city); const r = q9(ci, S.q9year); return [r.win.length ? mark(r.win.map((w) => A.MONTHS[w.month - 1]).join(", ")) : "none", `busiest month, ${esc(S.q9city)} ${S.q9year}`]; },
       controls: () => `<label class="field"><span class="mono">CITY</span><select id="q9-city">${A.CITIES.map((c) => `<option ${c.name === S.q9city ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
@@ -283,7 +283,7 @@
       },
     },
     {
-      id: "q10", title: "Distance to campus on a budget", interactive: true,
+      id: "q10", chart: "HISTOGRAM", title: "Distance to campus on a budget", interactive: true,
       text: "For a selected campus area, maximum budget, and minimum number of bedrooms, what is the median distance to campus (miles_to_campus), and how many sales meet the conditions?",
       teaser() { const r = q10(campusIdx(S.q10c), S.q10b, S.q10beds); return [r.n ? mark(fmt1(r.med) + " miles") : "none", `${esc(S.q10c)}, up to ${fmtK(S.q10b)}, ${S.q10beds}+ beds`]; },
       controls: () => `<label class="field"><span class="mono">CAMPUS AREA</span><select id="q10-c">${A.CAMPUSES.map((c) => `<option value="${esc(c.short)}" ${c.short === S.q10c ? "selected" : ""}>${esc(c.short)} (${esc(c.name)})</option>`).join("")}</select></label>
@@ -325,7 +325,7 @@
       return `<button type="button" class="icard qcard" data-id="${q.id}">
         <span class="open mono">${q.interactive ? "INTERACTIVE" : "OPEN"}</span>
         <span><span class="mono kicker">Q${k + 1}</span><span class="icard-title">${q.title}</span></span>
-        <span><span class="teaser">${big}</span><span class="sub">${sub}</span></span></button>`;
+        <span><span class="teaser">${big}</span><span class="sub">${sub}</span><span class="ctype mono">${q.chart}</span></span></button>`;
     }).join("");
     $("q-grid").querySelectorAll(".icard").forEach((b) => b.addEventListener("click", () => openQuestion(b.dataset.id)));
     A.writeUrl();
