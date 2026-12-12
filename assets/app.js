@@ -512,9 +512,11 @@
     drawBand.r = setTimeout(() => { drawBand(); document.dispatchEvent(new Event("cg-resize")); }, 200);
   });
 
-  fetch(DATA_URL)
-    .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-    .then((raw) => {
+  // Start downloading at once, but wait until every script on the page has run
+  // (explore.js, questions.js and insights.js register their parts after this file).
+  const domReady = new Promise((res) => document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", res, { once: true }) : res());
+  Promise.all([fetch(DATA_URL).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }), domReady])
+    .then(([raw]) => {
       prepare(raw);
       readUrl();
       buildFilters();
